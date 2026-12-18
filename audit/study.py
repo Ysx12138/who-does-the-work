@@ -41,6 +41,7 @@ def grid(rows: list[dict], **axes):
 
 def validate(t: dict[str, list[dict]]):
     grid(t["observed"], family=JOBS, state=STATES, arm="ABC")
+    grid(t["budget"], case=[f + "-race" for f in JOBS], arm="BC")
     grid(t["actors"], family=JOBS, state=STATES, arm="BC", actor=STRATEGIES)
     grid(t["masked"], family=JOBS, state=STATES, arm="BC", actor=["masked"])
     grid(t["transfer"], task=effects.TASKS, state=effects.STATES, dedup=(0, 1),
@@ -71,9 +72,10 @@ def validate(t: dict[str, list[dict]]):
 
 @cache
 def collect() -> dict[str, list[dict]]:
-    observed, signals = core.replay()
+    observed, signals, budget = core.replay()
     omit, costs = core.sensitivity(observed)
-    t = dict(observed=observed, signals=signals, actors=core.controls(), masked=masked(),
+    t = dict(observed=observed, signals=signals, budget=budget,
+             actors=core.controls(), masked=masked(),
              transfer=effects.transfer(), delay=effects.delay_grid(),
              checks=gates.challenge_grid(), timing=gates.timing(),
              source=gates.source_shift(), questions=consent.question_grid(), topic=consent.topic_swap(),

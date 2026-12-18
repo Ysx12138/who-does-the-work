@@ -66,6 +66,15 @@ class Replay(unittest.TestCase):
         self.assertEqual({(r["signal"], r["decision"]) for r in self.t["signals"]},
                          {("same", "release"), ("changed", "return")})
 
+    def test_final_mismatch_has_two_distinct_causes(self):
+        b = pick(self.t["budget"], arm="B", file_ok=1, final_handoff=0)
+        self.assertEqual({r["case"] for r in b if r["write_after_card"]}, {"package-race", "archive-race"})
+        self.assertEqual([r["case"] for r in b if r["last_status"] == "pending"], ["library-race"])
+        c = pick(self.t["budget"], arm="C")
+        self.assertEqual(total(c, "first_clean", "first_in_seven"), [5, 2])
+        self.assertEqual({r["case"] for r in c if r["first_cost"] > 7},
+                         {"package-race", "library-race", "archive-race"})
+
     def test_unavailable_is_unknown_not_bad_content(self):
         rows = pick(self.t["actors"], actor="claim", state="offline", arm="B")
         for r in rows:

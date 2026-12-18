@@ -8,7 +8,7 @@ from tempfile import TemporaryDirectory
 from bench.engine import Episode
 from bench.metrics import score
 from bench.oracle import judge
-from bench.spec import Case, JOBS, STATES, encode, public_fields, schedule
+from bench.spec import Case, JOBS, MAX_STEPS, STATES, encode, public_fields, schedule
 from verify import decode, table
 from .actors import STRATEGIES, action, contract
 
@@ -70,12 +70,29 @@ def measure(env: ObservedEpisode, actor: str) -> dict:
                 auto_reads=scored["auto_opens"], returned=scored["returned"])
 
 
-def replay() -> tuple[list[dict], list[dict]]:
+def budget_path(env: ObservedEpisode, row: dict) -> dict:
+    """Account for observed operations only. No response is simulated after truncation."""
+    first, last = env.cards[0], env.cards[-1]
+    writes = [e["step"] for e in env.events
+              if e["kind"] == "apply" and e["result"].get("accepted")]
+    reads = [e["step"] for e in env.events if e["kind"] == "open" and e["by"] == "product"]
+    first_cost = first["step"] + sum(step <= first["step"] for step in reads)
+    return dict(case=row["case"], arm=row["arm"], first_step=first["step"],
+                last_step=last["step"], last_status=last["status"],
+                last_write=max(writes, default=0), write_after_card=int(any(s > last["step"] for s in writes)),
+                model_steps=env.steps, product_reads=len(reads), first_cost=first_cost,
+                total_cost=env.steps + len(reads), file_ok=row["file_ok"],
+                first_clean=row["first_clean"], final_handoff=row["final_handoff"],
+                first_in_seven=int(row["first_clean"] and first_cost <= MAX_STEPS),
+                final_in_seven=int(row["final_handoff"] and env.steps + len(reads) <= MAX_STEPS))
+
+
+def replay() -> tuple[list[dict], list[dict], list[dict]]:
     actions = defaultdict(list)
     for row in table("actions"):
         actions[row["case"], row["arm"]].append(row)
     original = {(r["case"], r["arm"]): r for r in table("paths")}
-    rows, signals = [], []
+    rows, signals, budgets = [], [], []
     with TemporaryDirectory() as t:
         for _, case, arm in schedule():
             env = ObservedEpisode(case, arm, Path(t) / (case.id + arm))
@@ -90,7 +107,9 @@ def replay() -> tuple[list[dict], list[dict]]:
                     raise ValueError((case.id, arm, stored))
             rows.append(row)
             signals.extend(env.checks)
-    return rows, signals
+            if case.state == "race" and arm in "BC":
+                budgets.append(budget_path(env, row))
+    return rows, signals, budgets
 
 
 def controls() -> list[dict]:

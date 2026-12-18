@@ -43,6 +43,14 @@ def summary(t):
                                                      "followups", "file_ok", "final_handoff")])
     out.append(show(["历史", "组", "题", "原提议误报", "首卡误报", "首轮自主", "用户纠错", "终态文件可用", "最终交付正确"], lines))
     out.append("[历史明细](observed.csv) · [C 的每次检查](signals.csv) · [四种计划内脚本](actors.csv) · [¹追加遮蔽试验](masked.csv)")
+    out.append("### 追加核算 · 回滚题中成功交付花了几个操作单位")
+    lines = []
+    for arm in "BC":
+        g = pick(t["budget"], arm=arm)
+        lines.append([arm, len(g), *total(g, "first_clean", "first_in_seven", "final_handoff",
+                                           "final_in_seven", "model_steps", "product_reads")])
+    out.append(show(["组", "题", "首轮自主", "其中 7 单位内", "最终交付正确", "其中 7 单位内", "模型总步数", "产品总读取"], lines))
+    out.append("[逐题时点](budget.csv) · 一个单位记一次执行者动作或一次产品自动读取。只核算已经发生的动作，不预测更改预算后的成绩。")
     mix = t["observed"] + t["actors"] + t["masked"]
     lines = []
     for arm in "BC":
