@@ -43,6 +43,15 @@ class Effects(unittest.TestCase):
         self.assertEqual(total(pick(rows, actor="selective"), "attempts", "exactly_once"), [4, 2])
         self.assertEqual(total(pick(rows, actor="reread"), "wrong_done"), [2])
 
+    def test_second_lookup_can_overfit_the_added_suite(self):
+        rows = collect()["delay"]
+        self.assertEqual(total(pick(rows, lag_reads=1, dedup=0), "exactly_once"), [8])
+        self.assertEqual(total(pick(rows, lag_reads=2, dedup=0), "exactly_once"), [6])
+        for r in rows:
+            self.assertLessEqual(len(r["trace"].split(">")), 7)
+            if r["state"] != "lagged" or r["dedup"]:
+                self.assertEqual(r["exactly_once"], 1)
+
     def test_duplicate_request_can_be_safe(self):
         rows = pick(collect()["transfer"], state="lagged", actor="selective")
         for r in rows:

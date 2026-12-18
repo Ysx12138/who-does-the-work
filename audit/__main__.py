@@ -57,8 +57,14 @@ def main():
         raise SystemExit("新增测试未通过。")
     files = {name + ".csv": csv_bytes(rows) for name, rows in t.items()}
     files["README.md"] = summary(t).encode("utf-8")
-    compare(files, PUBLISHED)
-    print(f"PASS  {len(t)} 张明细表与汇总页逐字节一致。")
+    published = PUBLISHED.is_dir()
+    if published:
+        compare(files, PUBLISHED)
+        print(f"PASS  {len(t)} 张明细表与汇总页逐字节一致。")
+    elif not args.export:
+        raise SystemExit("缺少发布结果。使用 --export 指定新目录可独立重建。")
+    else:
+        print("当前副本没有历史发布表，仅重建数据，未进行逐字节比较。")
     announce(t)
     if args.case:
         example(t, args.case)

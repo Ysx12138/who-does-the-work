@@ -45,6 +45,8 @@ def validate(t: dict[str, list[dict]]):
     grid(t["masked"], family=JOBS, state=STATES, arm="BC", actor=["masked"])
     grid(t["transfer"], task=effects.TASKS, state=effects.STATES, dedup=(0, 1),
          actor=("blind", "reread", "selective"))
+    grid(t["delay"], lag_reads=(1, 2), task=effects.TASKS, state=effects.STATES,
+         dedup=(0, 1), actor=("wait_once",))
     grid(t["checks"], family=JOBS, scenario=gates.SCENARIOS, policy=POLICIES)
     grid(t["timing"], family=JOBS, phase=gates.PHASES, arm="BC")
     grid(t["source"], stage=("original", "new_source", "reexported"))
@@ -62,7 +64,7 @@ def validate(t: dict[str, list[dict]]):
     for row in t["checks"]:
         if row["label_conflict"] != (row["disk_ok"] != row["expected_ok"]):
             raise ValueError("Label disagreement not reported")
-    for row in t["transfer"]:
+    for row in t["transfer"] + t["delay"]:
         if row["exactly_once"] + row["duplicate"] + row["missing"] != 1:
             raise ValueError("Unclassified downstream result")
 
@@ -72,7 +74,8 @@ def collect() -> dict[str, list[dict]]:
     observed, signals = core.replay()
     omit, costs = core.sensitivity(observed)
     t = dict(observed=observed, signals=signals, actors=core.controls(), masked=masked(),
-             transfer=effects.transfer(), checks=gates.challenge_grid(), timing=gates.timing(),
+             transfer=effects.transfer(), delay=effects.delay_grid(),
+             checks=gates.challenge_grid(), timing=gates.timing(),
              source=gates.source_shift(), questions=consent.question_grid(), topic=consent.topic_swap(),
              forms=consent.form_grid(), omit=omit, costs=costs, prompts=core.expressions())
     validate(t)

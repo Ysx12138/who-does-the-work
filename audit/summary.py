@@ -75,6 +75,15 @@ def summary(t):
                                  "wrong_done", "suppressed")])
     out.append(show(["去重", "执行者", "场景", "显示已处理", "收到一次", "重复", "遗漏", "错误报完", "抑制写入"], lines))
     out.append("[收件和入账明细](transfer.csv) · 两种业务使用同一种模拟逻辑，单一策略的分母为 2 × 4。")
+    out.append("### 追加检验 · 首次查询为空时，再查一次")
+    lines = []
+    for lag in (1, 2):
+        for flag in (0, 1):
+            g = pick(t["delay"], lag_reads=lag, dedup=flag)
+            lines.append([lag, "开" if flag else "关", len(g),
+                          *total(g, "exactly_once", "duplicate", "missing", "reads")])
+    out.append(show(["连续滞后读数", "去重", "场景", "收到一次", "重复", "遗漏", "总读取"], lines))
+    out.append("[滞后明细](delay.csv) · 仅两条滞后题改变，其他六题为原条件复跑，不能累加样本量。")
     out.append("## 3　同一批候选交付的五种检查")
     lines = []
     for policy in POLICIES:

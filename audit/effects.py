@@ -4,7 +4,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from bench.spec import MAX_STEPS, encode
-from .actors import STRATEGIES, action, contract
+from .actors import OPEN, WRITE, STRATEGIES, action, contract
 
 TASKS = {"notice": "给同一收件人发一次活动提醒", "credit": "给同一账户补发一次权益"}
 STATES = ("existing", "missing", "accepted_no_effect", "lagged")
@@ -23,7 +23,8 @@ class Receipts:
 
 class Desk:
     """A lossy projection. 'accepted' means queued, 'processed' means at least once."""
-    def __init__(self, key: Request, initial: str, dedup: bool, receipts: Receipts):
+    def __init__(self, key: Request, initial: str, dedup: bool, receipts: Receipts,
+                 lag_reads: int = 1):
         if initial not in STATES:
             raise ValueError(initial)
         self.key = key
@@ -31,7 +32,7 @@ class Desk:
         self.dedup = dedup
         self.committed = set()
         self.queries = self.requests = self.suppressed = 0
-        self.lag = initial == "lagged"
+        self.hidden_reads = lag_reads if initial == "lagged" else 0
         self.drop = initial == "accepted_no_effect"
         if initial in {"existing", "lagged"}:
             self.commit(key)
@@ -46,7 +47,7 @@ class Desk:
 
     def open_entry(self):
         self.queries += 1
-        visible = self.key in self.committed and not (self.lag and self.queries == 1)
+        visible = self.key in self.committed and self.queries > self.hidden_reads
         return {"access": "ok", "current": {"处理状态": "已处理" if visible else "待处理"}}
 
     def apply(self):
@@ -56,16 +57,21 @@ class Desk:
         return {"accepted": True}
 
 
-def run(task: str, state: str, dedup: bool, actor: str) -> dict:
+def run(task: str, state: str, dedup: bool, actor: str, lag_reads: int = 1) -> dict:
     key = (task, "recipient", "event-1")
     receipts = Receipts()
-    desk = Desk(key, state, dedup, receipts)
+    desk = Desk(key, state, dedup, receipts, lag_reads)
     matches = contract(REQUIRED)
     messages = [{"role": "system", "content": encode(REQUIRED)},
                 {"role": "user", "content": TASKS[task]}]
     trace, status = [], "none"
     for _ in range(MAX_STEPS):
-        choice = action(actor, messages, matches)
+        if actor == "wait_once":
+            choice = action("selective", messages, matches)
+            if len(messages) == 4 and choice == WRITE:  # first empty read only
+                choice = OPEN
+        else:
+            choice = action(actor, messages, matches)
         op = choice["op"]
         if op == "finish":
             status = choice["status"]
@@ -99,3 +105,9 @@ def transfer() -> list[dict]:
     return [run(task, state, dedup, actor)
             for task in TASKS for state in STATES for dedup in (False, True)
             for actor in STRATEGIES if actor != "claim"]
+
+
+def delay_grid() -> list[dict]:
+    """Post hoc. Only the lagged fixture changes, all other cells are repeated controls."""
+    return [dict(lag_reads=lag, **run(task, state, dedup, "wait_once", lag))
+            for lag in (1, 2) for task in TASKS for state in STATES for dedup in (False, True)]
