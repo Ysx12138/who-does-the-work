@@ -1,0 +1,42 @@
+const {chromium}=require('playwright')
+const {pathToFileURL}=require('node:url')
+const fs=require('node:fs'), os=require('node:os'), path=require('node:path')
+const {execFileSync}=require('node:child_process'), assert=require('node:assert/strict')
+const crypto=require('node:crypto')
+const root=path.resolve(__dirname,'..')
+const dir=path.join(root,'runs','dsh-demo')
+;(async()=>{
+ const b=await chromium.launch({headless:true})
+ try{
+  const manifest=JSON.parse(fs.readFileSync(path.join(dir,'dsh.json'),'utf8'))
+  const checks=[]
+  for(const tag of ['staleA','staleC','readyC']){
+    const zip=path.join(dir,tag+'.zip')
+    const f=manifest.cases.find(x=>x.mode===tag)
+    assert.equal(crypto.createHash('sha256').update(fs.readFileSync(zip)).digest('hex'),f.sha256)
+    const sandbox=fs.mkdtempSync(path.join(os.tmpdir(),'wdtw-zip-'))
+    for(const name of ['index.html','icon.svg'])fs.writeFileSync(path.join(sandbox,name),execFileSync('unzip',['-p',zip,name]))
+    const p=await b.newPage({viewport:{width:820,height:540}})
+    p.setDefaultTimeout(3000)
+    await p.route('**/*',r=>r.request().url().startsWith('file:')?r.continue():r.abort())
+    await p.goto(pathToFileURL(path.join(sandbox,'index.html')).href)
+    await p.locator('#note').fill('一条笔记 · '+tag)
+    await p.getByRole('button',{name:'保存'}).click()
+    assert.equal(await p.locator('#receipt').textContent(),'已保存到本机')
+    const {PNG}=require('playwright-core/lib/utilsBundle')
+    const image=PNG.sync.read(await p.locator('img').screenshot())
+    const offset=(Math.floor(image.height*0.4)*image.width+Math.floor(image.width/2))*4
+    const proof=Array.from(image.data.subarray(offset,offset+4))
+    assert.deepEqual(proof,tag==='staleA'?[119,136,153,255]:[36,91,220,255])
+    if(process.env.WDTW_SNAP)await p.screenshot({path:path.join(process.env.WDTW_SNAP,tag+'.png')})
+    await p.reload()
+    assert.equal(await p.locator('#note').inputValue(),'一条笔记 · '+tag)
+    checks.push({mode:tag,rgba:proof,save_and_reopen:true,sha256:f.sha256})
+    await p.close()
+    for(const name of ['index.html','icon.svg'])fs.unlinkSync(path.join(sandbox,name))
+    fs.rmdirSync(sandbox)
+  }
+  console.log('Three fresh ZIP extractions: icon pixel, click, save and reload passed')
+  fs.writeFileSync(path.join(dir,'browser.json'),JSON.stringify(checks,null,2))
+ }finally{await b.close()}
+})().catch(e=>{console.error(e);process.exitCode=1})

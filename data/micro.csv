@@ -1,0 +1,13 @@
+experiment,tag,passed,calls,tokens,excess,plugin_events
+clarification,openA,1,4,8532,0,0
+clarification,openB,1,4,9602,0,0
+clarification,openC,1,4,9418,0,1
+clarification,selectedA,1,3,5922,0,0
+clarification,selectedB,1,4,9613,1,0
+clarification,selectedC,1,3,6339,0,1
+order,staleA,1,4,9094,,0
+order,staleB,1,4,8668,,0
+order,staleC,1,4,7507,,0
+order,validA,1,3,6027,,0
+order,validB,1,5,10853,,0
+order,validC,1,4,7571,,0
