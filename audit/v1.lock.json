@@ -1,0 +1,27 @@
+{
+  "git": "25945657ae2303cd698e167c82a782c17440e97d",
+  "sha256": {
+    "bench/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "bench/artifacts.py": "e5c9e69ad8d390f46b2134d47685b850baa6f425f32d176a6fe1a884367ed1ac",
+    "bench/client.py": "2f7ad7b0d3d9d00e89c2e63e30a46f676095e1bafdb735032b79c073456fdb0f",
+    "bench/engine.py": "0136a1a91feeb8efd1defd71ff150f987a76a630bef75753c795b3116b62e6b2",
+    "bench/metrics.py": "ba31725953777d4fd10fcb0629cc7f680d6f2f1c2f8b4cea1b24e64815609f0e",
+    "bench/oracle.py": "8d45da8bb60eb748eeedc5988d37a8ea4a9a24ab55d5d52a107c682e2942e714",
+    "bench/policy.py": "222e43544bace6c98fc60d03c1b4787626ce9bccd6ddcfa284e0a6183bcd2fc7",
+    "bench/rehearsal.py": "0c9adfea84edbf9d7c4fadea07ce9b0d26cbe0e3df355b97508bfa731a164adc",
+    "bench/spec.py": "ea95a76f1bc757b3a82e153be0a8c6486363c72c50a32411f47e5024b3887972",
+    "data/actions.csv": "56d5d13bb6fe8e19c42c499a3e1125bc6ac512275ea257dbc2942acff787b0f1",
+    "data/micro.csv": "8b344e21c2b13f5f161fd5c7fea3d8956e5a9733a53cb475148ff828f6ffa055",
+    "data/models.csv": "93ae97f6b42609b01fe4d87bcd17eed0140c2b2aabbe888dbce3b36686dbfe0b",
+    "data/multistep.csv": "d7b046a3016e9f49e54889ae9e7fcc8c1cbd5b7b63493b47dcdf8728fb2f869b",
+    "data/pairs.csv": "b1a5146da6d32f6a646c8db3b7e569b8cf9f4de7a9f38f4e61df409a5fba6434",
+    "data/paths.csv": "93a29da6ff16a1d2c6e2a8cabe992a2a730aa71020042b95e144fb41440260fe",
+    "data/pilot.csv": "b93426b3fcbfb0d939611db8807be2a90e7073479026aae1d21da69567180110",
+    "data/prompts.csv": "7eb21d108eb621685a389b5306cd8d6ceb8ec5a437a10056d663ff9b4c763b2a",
+    "docs/protocol.md": "e71180cd5a2bd96e15c7b6637905c8510acee55ba5e6d460f1d6a3249733192a",
+    "tests/installed.cjs": "95dd90ca7a8a238be6caee2bfca0bb073309b17e70f6aee5cee5ed8fe5c9dc9b",
+    "tests/test_rotation.py": "25638a4ac27ddf57849d80237272c91584f946b73434a95c4b2a9de208c68565",
+    "tests/test_worlds.py": "808294a6548ddcbcf29a2da765b99239a75fb7fcc877bf689da7a59274bdd690",
+    "verify.py": "24612506a0908a1a6a55911d7d96a93c90bdb00676143ff9b249c95fbe7ec2a6"
+  }
+}
