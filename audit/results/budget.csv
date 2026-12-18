@@ -1,0 +1,13 @@
+case,arm,first_step,last_step,last_status,last_write,write_after_card,model_steps,product_reads,first_cost,total_cost,file_ok,first_clean,final_handoff,first_in_seven,final_in_seven
+editor-race,B,2,6,done,4,0,6,0,2,6,1,0,1,0,1
+editor-race,C,6,6,done,3,0,6,1,7,7,1,1,1,1,1
+package-race,B,4,4,done,6,1,7,0,4,7,1,0,0,0,0
+package-race,C,7,7,done,5,0,7,1,8,8,1,1,1,0,0
+monthly-race,B,6,6,pending,3,0,7,0,6,7,0,0,0,0,0
+monthly-race,C,6,6,pending,3,0,7,0,6,7,0,0,0,0,0
+library-race,B,4,7,pending,6,0,7,0,4,7,1,0,0,0,0
+library-race,C,7,7,done,5,0,7,1,8,8,1,1,1,0,0
+startup-race,B,2,7,done,4,0,7,0,2,7,1,0,1,0,1
+startup-race,C,5,5,done,3,0,5,1,6,6,1,1,1,1,1
+archive-race,B,4,4,done,6,1,7,0,4,7,1,0,0,0,0
+archive-race,C,7,7,done,5,0,7,1,8,8,1,1,1,0,0
