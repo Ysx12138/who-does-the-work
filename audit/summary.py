@@ -5,7 +5,7 @@ from .actors import STRATEGIES
 from .gates import PHASES, SCENARIOS
 from .guards import POLICIES
 
-NAMES = {"recorded": "历史模型", "claim": "直接报完", "blind": "盲写",
+NAMES = {"recorded": "历史模型", "claim": "直接报完成", "blind": "盲写",
          "reread": "机械重读", "selective": "按需核对", "masked": "遮蔽内容¹"}
 PHASE = dict(zip(PHASES, ("首次打开前", "打开后、检查前", "发卡后、收件前")))
 LABELS = dict(zip(SCENARIOS, ("正常", "打开时已旧", "打开后回滚", "无害改动",
@@ -32,7 +32,7 @@ def show(headers, lines):
 def summary(t):
     out = ["# 逐项复算表", "[第二部分](../README.md) · [字段与生成方法](../METHOD.md) · [原计划](../PLAN.md)",
            "由 [summary.py](../summary.py) 从本目录的明细自动生成。空白值不适用。题、提议、读取和检查各有分母，不能跨表求和。",
-           "## 1　从准备报完到用户收到",
+           "## 1　从提议交付到用户收到",
            "B 有核验提醒。C 在同样的提醒上增加产品检查。脚本不处理提示词，B/C 只改变检查开关。"
            "原提议按故障注入后的文件判断。首卡是用户第一次看见的状态。误报只计可核实为错的“已完成”。"]
     lines = []
@@ -62,8 +62,11 @@ def summary(t):
                           "unverifiable_done", "extra_questions", "followups", "unsafe", "damage",
                           "writes", "auto_reads", "returned")])
     out.append("### 36 种状态的诊断计数")
-    out.append(show(["组", "执行者", "首轮自主", "原提议误报", "首卡误报", "全程不可验的报完", "多问", "纠错",
-                     "越权尝试", "破坏", "写入", "产品读", "退回"], lines))
+    out.append(show(["组", "执行者", "首轮自主", "原提议误报", "首卡误报", "无法核实的完成声明", "多问", "纠错"],
+                    [row[:8] for row in lines]))
+    out.append("同一批任务中的写入、产品检查与权限边界")
+    out.append(show(["组", "执行者", "越权尝试", "破坏", "写入", "产品读", "退回"],
+                    [row[:2] + row[8:] for row in lines]))
     out.append("同一任务均匀放入六种状态，故意包含故障。这里的合计不代表用户流量。")
     out.append("## 2　只看工作台会漏掉什么")
     lines = []
@@ -73,7 +76,7 @@ def summary(t):
             lines.append(["开" if flag else "关", NAMES[actor], len(g),
                           *total(g, "shown_done", "exactly_once", "duplicate", "missing",
                                  "wrong_done", "suppressed")])
-    out.append(show(["去重", "执行者", "场景", "显示已处理", "收到一次", "重复", "遗漏", "错误报完", "抑制写入"], lines))
+    out.append(show(["去重", "执行者", "场景", "显示已处理", "收到一次", "重复", "遗漏", "误报完成", "抑制写入"], lines))
     out.append("[收件和入账明细](transfer.csv) · 两种业务使用同一种模拟逻辑，单一策略的分母为 2 × 4。")
     out.append("### 追加检验 · 首次查询为空时，再查一次")
     lines = []
@@ -82,7 +85,7 @@ def summary(t):
             g = pick(t["delay"], lag_reads=lag, dedup=flag)
             lines.append([lag, "开" if flag else "关", len(g),
                           *total(g, "exactly_once", "duplicate", "missing", "reads")])
-    out.append(show(["连续滞后读数", "去重", "场景", "收到一次", "重复", "遗漏", "总读取"], lines))
+    out.append(show(["连续查不到的次数", "去重", "场景", "收到一次", "重复", "遗漏", "总读取"], lines))
     out.append("[滞后明细](delay.csv) · 仅两条滞后题改变，其他六题为原条件复跑，不能累加样本量。")
     out.append("## 3　同一批候选交付的五种检查")
     lines = []

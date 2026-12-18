@@ -1,0 +1,6 @@
+# Published fixture hashes and audit output use LF on every platform.
+*.py text eol=lf
+*.cjs text eol=lf
+*.md text eol=lf
+*.json text eol=lf
+*.csv text eol=lf

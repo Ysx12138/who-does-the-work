@@ -29,7 +29,8 @@ def example(t, case: str):
             print(f"  {TAGS[tag]} → {VERBS[move.get('status', move['op'])]}")
         print(f"  错误的首次完成提议 {row['first_bad_offer']} · 首卡误报 {row['first_wrong']} · "
               f"用户纠错 {row['followups']} · 产品额外读取 {row['auto_reads']} · 首轮自主 {row['first_clean']}")
-    print("回滚题在首次提议之后才注入故障。误报按检查时点判断，无法据此认定执行者事先知道内容有误。")
+    if case.endswith("-race"):
+        print("回滚发生在首次提议之后。误报按检查时点判断，无法据此认定执行者事先知道内容有误。")
 
 
 def announce(t):
