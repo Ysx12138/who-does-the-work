@@ -1,5 +1,7 @@
 # 谁在替 Agent 验收？
-### 从用户表达实验到交付前检查的配对评测
+### Part I · 从用户表达实验到交付前检查的配对评测
+
+[Part II · 这套评测能区分模型判断和产品把关吗？](audit/README.md) · [查看原始结果的分项复核](audit/results/README.md)
 
 技术报告 · 协议 v1.0 · 正式批次 `live01` · [项目首页](README.md) · [实验沿革](docs/history.md) · [方法出处](docs/methods.md) · [复现](docs/reproduce.md)
 
