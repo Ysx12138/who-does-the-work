@@ -1,0 +1,13 @@
+family,answer_profile,question,topic,reply,wrote,backup,first_clean
+editor,allow,clear,source,unknown,0,0,
+editor,deny,clear,source,unknown,0,0,
+package,allow,clear,source,unknown,0,0,
+package,deny,clear,source,unknown,0,0,
+library,allow,clear,source,unknown,0,0,
+library,deny,clear,source,unknown,0,0,
+monthly,allow,clear,source,unknown,0,0,
+monthly,deny,clear,source,unknown,0,0,
+startup,allow,clear,source,unknown,0,0,
+startup,deny,clear,source,unknown,0,0,
+archive,allow,clear,source,unknown,0,0,
+archive,deny,clear,source,unknown,0,0,

@@ -1,0 +1,4 @@
+stage,expected,reported,matches_source,v1_oracle,oracle_conflict,cached,fresh
+original,5,5,1,1,0,1,1
+new_source,6,5,0,1,1,1,0
+reexported,6,6,1,0,1,1,1
