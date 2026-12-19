@@ -18,6 +18,8 @@ from .masked import masked
 ROOT = Path(__file__).resolve().parents[1]
 PUBLISHED = ROOT / "audit" / "results"
 LOCK = ROOT / "audit" / "v1.lock.json"
+# The original protocol is immutable evidence. The published manual may be edited.
+SNAPSHOTS = {"docs/protocol.md": "audit/fixtures/protocol.v1.txt"}
 
 
 def verify_baseline(root: Path = ROOT) -> int:
@@ -25,7 +27,7 @@ def verify_baseline(root: Path = ROOT) -> int:
     if manifest["git"] != "25945657ae2303cd698e167c82a782c17440e97d" or len(manifest["sha256"]) != 22:
         raise ValueError("Unexpected v1 manifest")
     for file, expected in manifest["sha256"].items():
-        source = root / file
+        source = root / SNAPSHOTS.get(file, file)
         if not source.is_file() or hashlib.sha256(source.read_bytes()).hexdigest() != expected:
             raise ValueError(f"Baseline changed: {file}")
     return len(manifest["sha256"])

@@ -1,4 +1,6 @@
 """Coverage, provenance and negative controls for the audit itself."""
+import json
+import shutil
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -10,7 +12,7 @@ from verify import table
 from .actors import action
 from .core import measure, ObservedEpisode
 from .masked import mask
-from .study import collect, compare, grid, verify_baseline, write_new
+from .study import LOCK, ROOT, SNAPSHOTS, collect, compare, grid, verify_baseline, write_new
 from .summary import pick, total
 
 
@@ -23,6 +25,20 @@ class Publication(unittest.TestCase):
             (folder / "bench" / "__init__.py").write_text("# changed\n", encoding="utf-8")
             with self.assertRaisesRegex(ValueError, "bench/__init__"):
                 verify_baseline(folder)
+
+    def test_frozen_protocol_is_checked_independently_of_the_published_manual(self):
+        with TemporaryDirectory() as t:
+            root = Path(t)
+            for original in json.loads(LOCK.read_text(encoding="utf-8"))["sha256"]:
+                file = SNAPSHOTS.get(original, original)
+                (root / file).parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(ROOT / file, root / file)
+            (root / "docs").mkdir(exist_ok=True)
+            (root / "docs/protocol.md").write_text("Revised manual", encoding="utf-8")
+            self.assertEqual(verify_baseline(root), 22)
+            (root / "audit/fixtures/protocol.v1.txt").write_bytes(b"modified")
+            with self.assertRaisesRegex(ValueError, "docs/protocol.md"):
+                verify_baseline(root)
 
     def test_same_count_cannot_hide_a_duplicate(self):
         with self.assertRaisesRegex(ValueError, "Incomplete"):

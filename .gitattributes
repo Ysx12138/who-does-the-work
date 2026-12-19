@@ -4,3 +4,5 @@
 *.md text eol=lf
 *.json text eol=lf
 *.csv text eol=lf
+# Preserve the final blank line in the byte-checked v1 protocol archive.
+audit/fixtures/protocol.v1.txt text eol=lf whitespace=-blank-at-eof

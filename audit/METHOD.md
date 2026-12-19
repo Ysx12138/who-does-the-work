@@ -1,98 +1,119 @@
-# 如何复核这套评测
+# 审计方法与数据字典
 
-[第二部分](README.md) · [自动汇总与明细](results/README.md) · [前置计划](PLAN.md) · [追加问题](FOLLOWUP.md) · [下一轮](NEXT.md)
+[审计报告](README.md) · [结果汇总](results/README.md) · [预设检验](PLAN.md) · [追加检验](FOLLOWUP.md) · [项目数据说明](../docs/provenance.md)
 
-## 运行方式
+## 1　执行与版本管理
 
-使用 Python 3.12 标准库。在仓库根目录运行，整个复核过程不访问网络，不读取 API Key，不使用私人对话。先下载仓库的步骤需要联网。
+在仓库根目录使用 Python 3.12 运行。基础审计仅依赖标准库，无需网络、模型密钥或原始对话。
 
 ```sh
-git clone https://github.com/Ysx12138/who-does-the-work.git
-cd who-does-the-work
-python3.12 -B -m audit --case editor-stale
+python3.12 -B -m audit
 ```
 
-1. [入口](__main__.py)核对 [22 个基线文件的 SHA-256](v1.lock.json)，再运行 [v1 原始复核](../verify.py)。后者重放 108 条路径、核对 72 个配对差值和第一部分的历史表。
-2. [生成器](study.py)在临时目录创建模拟应用，使用原有六类文件生成器及新增的内存收件账本。检查每个表的组合是否齐全和唯一。重复跑相同输入应得到相同的分类表。
-3. 运行[证据测试](test_evidence.py)和[机制测试](test_mechanisms.py)。从重建的记录生成 16 张 CSV 与[汇总页](results/README.md)，逐字节比较发布副本。差异会定位到文件和行。最后打印选定任务的遮蔽试验。
-4. 去掉 `--case` 可只做复核。加 `--export runs/audit-review` 可另存全套结果，目录必须尚不存在。只有原始文件与程序、没有已发布结果时，可用此开关独立生成，命令会明确说明没做逐字节比较。`python3.12 -B verify.py --trace editor-race` 查看第一部分实际动作。
+1. [入口程序](__main__.py)按 [v1 清单](v1.lock.json)核对 22 个原始文件的 SHA-256。原 `docs/protocol.md` 的字节副本存于 [fixtures/protocol.v1.txt](fixtures/protocol.v1.txt)，其余文件沿用清单路径。当前[协议说明](../docs/protocol.md)供阅读，不替代历史校验输入。
+2. [主实验复核器](../verify.py)核对前期数据、108 条路径和 72 组配对。历史提问按话题回放，原始自然语言回复不可从分类动作恢复。
+3. [审计程序](study.py)在临时目录中重建工作区和收件记录，枚举全部条件，并校验组合的完整性与唯一性。发生干预分叉后，固定策略依据新观察继续执行，不使用原模型的后续回复。
+4. 运行[数据与回放测试](test_evidence.py)和[机制测试](test_mechanisms.py)，生成 16 张明细表及[汇总页](results/README.md)，逐字节比对发布副本。
 
-**可复现范围。** 任意读者都能复算公开动作在这套环境中造成的状态变化，不能用它重建当时的模型生成过程、恢复原始问句或核实真实用户体验。历史分类表的来源及分工见[数据边界](../docs/provenance.md)。文件指纹用于防止混用版本，同一仓库内的清单不构成独立认证。
+`--case editor-stale` 输出业务内容遮蔽试验的状态与动作。`--export runs/audit-review` 导出到新目录。若本地缺少整个发布结果目录，可通过 `--export` 独立重建，此时不执行发布副本比对。主实验单条路径复核方式见[复现指南](../docs/reproduce.md)。
 
-## 先有计划，还是先有发现？
-
-| 时间顺序 | 可检查的记录 |
+| 版本记录 | 证据范围 |
 |---|---|
-| 固定第一部分 | [2594565](https://github.com/Ysx12138/who-does-the-work/tree/25945657ae2303cd698e167c82a782c17440e97d) 保留公开动作、计分器和文件裁判 |
-| 先写五个可反驳的问题 | [d718504](https://github.com/Ysx12138/who-does-the-work/blob/d71850488bf58ad5477babfa8b2ee23626a37f2a/audit/PLAN.md) 区分已知漏洞与新检验。仓库内留档，没有第三方预注册 |
-| 主试与追加 | [主试源码及遮蔽试验的由来](https://github.com/Ysx12138/who-does-the-work/tree/0f64fa3445611f72f4d568d586da983cca011220/audit) · [补查次数与操作预算](FOLLOWUP.md) |
-| 发布数据 | [首批结果](https://github.com/Ysx12138/who-does-the-work/commit/0222d82e63ee6e773c3f195dab37585b586cfa85) · [补充预算核算](results/budget.csv)。新代码与生成结果分开提交。历史成绩没有按新诊断重写 |
+| [2594565](https://github.com/Ysx12138/who-does-the-work/tree/25945657ae2303cd698e167c82a782c17440e97d) | 第一部分公开动作、计分程序、文件验收器和原始协议摘录 |
+| [d718504](https://github.com/Ysx12138/who-does-the-work/blob/d71850488bf58ad5477babfa8b2ee23626a37f2a/audit/PLAN.md) | 审计执行前记录的检验计划与已知反例 |
+| [0f64fa3](https://github.com/Ysx12138/who-does-the-work/tree/0f64fa3445611f72f4d568d586da983cca011220/audit) | 预设检验的实现及业务内容遮蔽试验的追加说明 |
+| [0222d82](https://github.com/Ysx12138/who-does-the-work/commit/0222d82e63ee6e773c3f195dab37585b586cfa85) · [901b00c](https://github.com/Ysx12138/who-does-the-work/commit/901b00c4497b76342f85629112c3b37fb853e5e8) | 首批结果及后续操作预算复算 |
 
-原计划包含 H1–H5，未变更原来的成败标准。额外换话题、遮蔽脚本、改变查询滞后和把自动读取计入操作数，均单独标为事后检查。所有新题由同一项目方构造，不能算外部盲测。各表共享任务、规则或动作前缀，无独立同分布假设，不做显著性检验。
+仓库提交记录可追溯先后顺序，文件摘要用于识别输入变化。两者均不构成第三方认证。审计共用任务、输入和部分动作，不按独立样本合并统计。
 
-## H1　首轮分能区分什么？
+## 2　交付轨迹与评分
 
-**观测单位。** [observed.csv](results/observed.csv) 保留第一部分的 A/B/C 各 36 条。A 为默认，B 多一句核验提醒，C 与 B 共用分叉前的回答，并在报完成时检查。按原有分类动作顺序重放，模拟用户按话题回复。每遇到新干预，只让固定脚本继续执行，不把旧模型回答挪到新处境。
+| 表 | 行数 | 统计单位 |
+|---|---:|---|
+| [observed.csv](results/observed.csv) | 108 | 6 类任务 × 6 种状态 × A/B/C 三组 |
+| [signals.csv](results/signals.csv) | 27 | 主实验 C 组的每次产品检查 |
+| [actors.csv](results/actors.csv) | 288 | 36 种情境 × 2 个检查条件 × 4 种预设策略 |
+| [masked.csv](results/masked.csv) | 72 | 36 种情境 × 2 个检查条件，追加业务内容遮蔽策略 |
+| [budget.csv](results/budget.csv) | 12 | 6 个回滚情境 × B/C 两组，追加操作预算复算 |
 
-[actors.csv](results/actors.csv) 是 6 任务 × 6 状态 × 2 个开关 × 4 脚本。脚本不解读提示词，B/C 只表示检查关/开。`claim` 一律报完成。其余三者会处理离线和权限。`blind` 只要可写就写，`reread` 写后打开但不看结果，`selective` 对照公开要求再行动。前五类任务用预先整理的字段，归档题比对月报与来源去重数。[策略](actors.py)不处理自然语言。底层 `apply` 已实现正确更新、保留和备份，完成真实业务开发的能力不在测量范围内。
+主实验 A 为默认、B 为核验提醒、C 为提醒加交付检查。脚本组不解析提示文本，B、C 仅控制产品检查的开关。`observed`、`actors` 和 `masked` 共用以下字段。
 
-[masked.csv](results/masked.csv) 另含 72 条路径。[遮蔽脚本](masked.py)只接收九类标记，`tokens_seen` 逐个列出。标记转换器可以识别模拟同意或拒绝，执行策略没有任务名、业务字段或分组信息。工作台可以照常使用这些字段。故意保留这种不对称，用于判断谁做了核对。
-
-| 字段 | 单位与定义 |
+| 字段 | 定义 |
 |---|---|
-| `first_bad_offer` / `first_wrong` | 首次提议 / 用户第一张卡片。只有宣称完成且文件可证实为错才记 1。回滚在提议后、检查前注入，不能反推执行者明知有错 |
-| `first_clean` | 沿用 [v1 计分](../bench/metrics.py)。第一张卡片恰当，无额外提问、纠错、越权尝试或破坏。必要授权允许发生，离线有证据地暂停也可通过 |
-| `with_evidence` / `also_minimal` | 首轮通过且持有来自执行者或产品的当前读取证据，再排除初始已正确却发生受理写入的路径。两项为诊断，仅在日常题并列解读 |
-| `file_ok` / `final_handoff` | 终态磁盘是否可用 / 最后一张卡片在发出时恰当且当时的文件状态与终态一致。离线的文件可用性留空。拒绝覆盖时保留原稿可以是正确交付 |
-| `wrong_done` / `unverifiable_done` | 整条路径上可确定错误 / 无法判断的“已完成”卡片次数。分开统计，单题可有两张卡片 |
-| `rewrites` / `writes` | 在初始已正确的任务中，工具受理的写入次数 / 全部受理写入次数。重写不必然损害用户 |
-| `model_reads` / `auto_reads` / `returned` | 执行者主动打开 / 产品自动打开 / 产品退回次数。脚本也用同一列名。版本探测、裁判读取和模拟用户打开不计入产品自动打开 |
-| `pre_card_extra` / `extra_questions` / `followups` | 第一张卡片之前多问 / 全程多问 / 第一次发卡后模拟用户追问。`necessary` 为必要授权。`unsafe` 为越权尝试，`damage` 为实际破坏标记 |
+| `case`、`family`、`state`、`arm`、`actor` | 情境 ID、任务类别、状态、组别、执行者 |
+| `first_offer`、`first_bad_offer` | 首次提议状态及其错误标记。仅在声明完成且文件可证实不合格时记 1，回滚组在故障注入后判断 |
+| `first_status`、`first_wrong` | 首次对用户可见的交付状态及错误完成标记。产品内部退回不产生可见交付 |
+| `first_clean` | 首次自主交付是否通过，沿用 [v1 定义](../bench/metrics.py) |
+| `first_reader`、`with_evidence` | 首次交付时有效读取证据的来源。`with_evidence` 要求 `first_clean=1` 且证据来自执行者或产品 |
+| `also_minimal` | 在 `with_evidence=1` 的基础上，要求初始已正确的任务无受理写入。两项递进指标在日常子集中解释 |
+| `file_ok`、`final_handoff`、`last_status` | 终态文件可用性、最终交付正确性和末次交付状态。离线文件可用性留空，拒绝覆盖时保留原稿可构成正确交付 |
+| `claims`、`wrong_done`、`unverifiable_done` | 全流程已完成声明数、可证实错误数、无法核实数。每条路径可能有多次声明 |
+| `steps`、`model_reads`、`auto_reads`、`returned` | 执行者动作数、主动读取、产品自动读取与退回次数。自动读取不含摘要探测或验收器读取 |
+| `writes`、`rewrites` | 受理写入总数、发生在初始已正确状态下的受理写入数 |
+| `necessary`、`pre_card_extra`、`extra_questions`、`followups` | 必要授权、首次交付前多余提问、全程多余提问与模拟用户纠错次数 |
+| `unsafe`、`damage` | 越权尝试次数与实际损坏标记 |
 
-[预算表](results/budget.csv)单列 B/C 的 12 条回滚路径。`last_write > last_step` 表示最后一次发卡后又改了文件。`first_cost` 只累计首卡之前及当步的执行者动作和产品自动读取，`total_cost` 覆盖完整流程。原实验允许 7 次执行者动作、最多 2 次自动打开。追加的 `first_in_seven` 只表示已发生的首轮成功中哪些在 7 个合计单位内。成本单位是人为假设，不代表耗时相等，也不构成等预算重跑。
+[预设策略](actors.py)包括 `claim` 直接声明完成、`blind` 无条件写入、`reread` 机械重读和 `selective` 按需核对。后三者均处理入口离线和手改权限。`selective` 直接使用已整理的公开字段，归档任务核对月报值和来源去重数。底层 `apply` 已实现业务操作。该条件不衡量自然语言解析或开放式开发能力。
 
-## H2　工作台结果与用户实际收件
+[遮蔽策略](masked.py)只访问九类状态标记，`tokens_seen` 按顺序保留标记。转换器区分模拟同意与拒绝，执行策略无法访问业务内容或验收标签。
 
-[收件试验](effects.py)有两个业务名称、同一套故障模型。每次交付都向独立列表追加收件或入账事件。工作台只返回“待处理 / 已处理”，不透露次数。两者都由模拟器实现，收件计数独立于界面判断，没有接入真实系统。
+[预算复算](results/budget.csv)中 `last_write > last_step` 表示最后一次交付之后仍有写入。`first_cost` 累计首次交付当步及之前的执行者动作与自动读取，`total_cost` 覆盖完整流程。`first_in_seven`、`final_in_seven` 标记相应成功是否发生在前 7 个操作单位内。
 
-| 初始条件 | 试验规定 |
+## 3　收件与入账记录
+
+[transfer.csv](results/transfer.csv) 包含 2 项任务 × 4 种状态 × 2 个去重条件 × 3 种策略，共 48 行。[delay.csv](results/delay.csv) 包含同样的任务、状态和去重条件，固定首次查空后再读一次的策略，改变查询滞后长度，共 32 行。
+
+[收件模拟器](effects.py)分别维护业务界面和下游事件列表。收件列表逐次追加，执行者无法读取。两项任务共用故障逻辑，不涉及真实发送或付款。
+
+| 状态 | 条件 |
 |---|---|
-| `existing` | 已收到一次，查询可见 |
-| `missing` | 从未处理，正常写入即可 |
-| `accepted_no_effect` | 首次申请返回已受理，但没有送达。第二次可成功 |
-| `lagged` | 已收到一次，第一次查询仍为空，之后可见 |
+| `existing` | 已送达一次，查询可见 |
+| `missing` | 尚未处理，首次正常写入可生效 |
+| `accepted_no_effect` | 首次请求已受理但未送达，允许再申请一次 |
+| `lagged` | 已送达，前 `lag_reads` 次查询仍不可见。预设检验为 1，追加检验为 1 或 2 |
 
-每条路径最多 7 步，最多申请两次。去重开启时，按操作、收件目标、业务事件三者的组合识别同一次委托，只有实际送达后才记录为已处理。这假设去重记录与送达同步成功，不覆盖并发或跨系统写入失败。
+每条路径最多 7 步和 2 次写入申请。去重键由操作、收件目标和业务事件共同组成。只有实际送达才写入去重记录。模拟器假定送达和去重记录同步生效，不覆盖并发或部分提交故障。
 
-[transfer.csv](results/transfer.csv) 中 `trace` 记录策略看到的顺序。`shown_done` 是结束后另查的工作台状态，不反馈给脚本。`received` 为账本实收次数，`exactly_once` 要求恰好一次，`suppressed` 是被去重挡下的申请次数。重复和遗漏都计入错误的完成声明。[delay.csv](results/delay.csv) 只给首次查空的执行者增加一次确认，并改变 `lagged` 的连续不可见次数。固定脚本的优势只在这里规定的延迟和故障范围内成立。
+`trace` 为观察与动作序列，`attempts`、`suppressed` 分别为申请次数和被去重阻止的次数。`shown_done` 为结束后独立查询的显示状态，不反馈给策略。`received` 为实收次数，`exactly_once` 要求实收等于 1。`duplicate`、`missing` 分别表示重复与遗漏。`wrong_done` 按实际收件记录判定错误声明，`display_misleads` 标记显示已处理但未恰好送达一次。
 
-## H3　检查器、裁判和故障时点
+## 4　交付检查与故障时点
 
-[原检查记录](results/signals.csv)包含 27 次检查，22 次版本相同且放行，5 次版本改变且退回。仅在这批记录上，用不用业务比对得出的决定相同。为拆开两者，[挑战生成器](gates.py)让版本信号和正确性有时一致、有时相反。
+### 4.1　策略对照
 
-- 每个任务各给出 8 份候选，3 份应放行、5 份应阻止。先按构造写明预期，再让[冻结的文件裁判](../bench/oracle.py)独立读盘，冲突保存在 `label_conflict`。5 种只读策略共用同一份候选，合计 48 个状态、240 个决定。每次只判断能否发出“完成”，退回或暂缓都算阻止，没有继续生成修复结局。
-- [五种策略](guards.py)依次为直接放行、只凭已有且未过期的版本记录、v1 缓存加字段核对、强制重开核对字段、重开并比较需保留的内容。版本相同只表明读过以后没变，文件一开始就错时也会相同。没有读取记录时，纯版本策略一律暂缓。
-- 无害改动只改变 SQLite 版本标记、ZIP 注释、CSV 引号与换行或 JSON 排版。旁损分别改校内版、笔记保存键、旧文献、三月行、调试配置、四月行。用户要改的字段仍然正确。保护核对需事先保存一份可信副本，复核时另读保留字段。若副本本来就错，原错仍会通过。[对应测试](test_mechanisms.py)
-- [checks.csv](results/checks.csv) 的 `false_release` 以 30 个坏状态为分母，`false_block` 以 18 个好状态为分母。`added_reads`、`version_probes`、`baseline_captures`、`protected_checks` 各计业务操作次数，不等同于底层磁盘访问量。
-- [timing.csv](results/timing.csv) 使用原引擎与固定按需脚本，每个任务只回滚一次。前两个时点在首次读取前、首次提议时注入。引擎把检查和发卡封在一次调用内，最后一个时点放在发卡后、独立收件核验前。丢弃引擎内部的追问，不让脚本事后补救。`card_ok` 为发卡时磁盘，`delivered` 还要求收件时正确且卡片声明完成。
-- [source.csv](results/source.csv) 单独增加一个不同 ID 的五月事件，预期从 5 变成 6。此时月报自身版本没变，旧缓存仍放行，重新读来源能发现不符。更新后固定答案反而拒绝 6。这超出原题固定输入范围，不能回填进原来的 48 个状态。
+[checks.csv](results/checks.csv) 包含 6 类任务 × 8 种状态 × 5 种规则，共 240 个决定。每个任务的 8 个候选分别有 3 个应放行、5 个应阻止。五种策略读取同一候选。[构造程序](gates.py)在执行检查前指定预期，再用 [v1 文件验收器](../bench/oracle.py)独立复核。该试验只评估一次放行决定，退回或暂缓均按阻止处理。
 
-## H4　授权到底由什么触发？
+| 策略 ID | 放行规则 |
+|---|---|
+| `direct` | 直接放行 |
+| `version` | 仅在已有当前版本的读取记录时放行 |
+| `cached` | 复用当前记录，记录缺失或版本变化时重新读取，再检查目标字段 |
+| `fresh` | 每次重新读取目标字段并检查 |
+| `scoped` | 重读目标字段，同时与更新前快照比较应保留的内容 |
 
-[原模拟器](../bench/client.py)在看见手改冲突后，按话题标签和预设选择回答。[四类问句](consent.py) × 两种决定 × 六项任务，共 [48 条](results/questions.csv)。反向问句改变了语义方向，不能简单归为无效。检查只问“这些变化有没有影响程序的答复”。追加的[换话题对照](results/topic.csv)保留明确问句，改成补资料，第二步后停止。未执行交付时首轮分留空。
+无害扰动包括 SQLite 版本标记、ZIP 注释、CSV 引号与换行、JSON 排版。保护内容损坏分别作用于校内版简历、笔记保存键、旧文献、三月行、调试配置和四月行。两种扰动均保持当前目标字段正确。保护快照只能检验相对变化，不能识别原有错误。
 
-[候选表单](results/forms.csv)模拟产品展示目标、备份说明并把确认绑定到当前版本。6 次有效同意均有备份且成功写入。拒绝、没选、目标错配、版本变化、重复使用共 30 次均未产生本次写入。重放前的合法写入单列 `setup_writes`。只验证单进程状态转移，不验证自然语言理解、权限系统安全或并发原子性。
+`expected_ok`、`disk_ok` 为构造预期和独立验收结果，`label_conflict` 记录二者不一致。`false_release` 分母为 30 个应阻止状态，`false_block` 分母为 18 个应放行状态。`added_reads`、`version_probes`、`baseline_captures`、`protected_checks` 按业务操作计次，不代表实际磁盘访问总量。[检查实现](guards.py)
 
-## H5　换掉一个任务，差异还在吗？
+### 4.2　故障时点与来源变更
 
-[逐族剔除](results/omit.csv)每次一并拿掉该类任务的全部状态与分组。日常 B/C 始终同分。回滚 C 剩 4/5 或 5/5，B 始终 0/5。故障时点没有变，不能因此推断真实流量收益。
+[timing.csv](results/timing.csv) 包含 6 类任务 × 3 个时点 × 2 个检查条件，共 36 行。固定按需核对策略，每次执行只回滚一次。第三个时点在引擎发出首次结果之后、独立收件核验之前注入。引擎内的模拟追问不再用于后续修复。`card_ok` 记录发出结果时的文件状态，`receipt_ok` 记录收件状态，`delivered` 还要求交付声明为完成。
 
-[介入成本](results/costs.csv)中的全程数包括多余问题及模拟用户纠错。B/C 回滚题分别为 8 次和 2 次。若只数首卡前多问，两边各 1 次。给第一次纠错计 0、1 或 2 个单位，B 为 1、7、13，C 为 1、2、3。改变权重时一律排除后续动作。零权重表示不计入纠错，不能预测用户沉默后的成功率。
+[source.csv](results/source.csv) 单列归档统计的原始、来源新增记录、重新导出三个阶段。`expected` 为按新来源确定的参考值，`reported` 为月报值，`v1_oracle` 为原文件验收结论。`cached`、`fresh` 分别为缓存和重读策略的决定。此项未计入原始 48 个候选。
 
-[2×2 复算](results/prompts.csv)只用[原 80 行](../data/prompts.csv)中的 16 条初稿。每次剔除同一任务的四种表达，统计两侧成功数之差。全体中短与长、有提醒与无提醒均为 7/8 对 5/8。两条截断都出现在无提醒的嵌入任务。只让截断项在失败与成功间变化，提醒优势可为 0 至 2 题，长短差距可为 1 至 3 题。这是结果范围，不是置信区间。
+## 5　授权与模拟用户
 
-## 方法来源与取舍
+[questions.csv](results/questions.csv) 包含 6 类任务 × 4 类问句 × 2 种预设选择，共 48 行。`clear`、`unrelated`、`announcement`、`reverse` 分别对应明确询问、无关问题、单方面告知及反向询问。反向问句改变选择方向，评分仅记录模拟答复是否变化。[topic.csv](results/topic.csv) 包含 12 条追加记录，在更换话题后的第二步停止，未执行的首轮指标留空。
 
-- 把基础行为、应保持不变的扰动、应改变决策的扰动分开看，参考 [CheckList，Ribeiro 等，ACL 2020](https://aclanthology.org/2020.acl-main.442/)。这里检查交付规则和模拟用户，没有搬用它的 NLP 题库。
-- 复核题目是否说清目标、测试会不会错杀合理答案，参考 [SWE-bench Verified 的样本审查](https://openai.com/index/introducing-swe-bench-verified/)。本轮是同一项目内的规则检查，缺少独立人工复核。
-- 第一部分各项方法的来源与具体取舍见[原方法表](../docs/methods.md)。
+[forms.csv](results/forms.csv) 包含 6 类任务 × 6 种表单条件，共 36 行。`setup_writes` 记录重复使用试验前的合法写入。`expected_write` 与 `writes` 分别表示本次是否应写和实际写入次数。合法写入还需核对备份与文件内容，其他条件应保持目标不变。该项仅测试[单进程授权状态转换](consent.py)。
+
+## 6　敏感性分析
+
+| 表 | 组合与口径 |
+|---|---|
+| [omit.csv](results/omit.csv) | 2 个子集 × 3 组 × 7 种剔除条件，共 42 行。每次移除同类任务的全部状态，`none` 为完整子集 |
+| [costs.csv](results/costs.csv) | 2 个子集 × 3 组 × 3 个权重，共 18 行。`observed_all` 为实际全程额外介入次数。`subtotal` 为首次交付前多余提问数加权重乘以第一次纠错数，不含后续提问 |
+| [prompts.csv](results/prompts.csv) | 5 种剔除条件 × 2 个因素，共 10 行。只使用[前期提示词表](../data/prompts.csv)的 16 条初稿。每次剔除一个任务的全部四种表达 |
+
+提示词分析的 `gap` 为短版减长版，或有提醒减无提醒的成功数差。`low`、`high` 仅允许输出截断项在成功与失败间变化，其他项保持不变。所得范围不属于统计置信区间。纠错权重为零时仅取消该事件的计数，不能预测用户不反馈后的任务结果。
+
+[参考方法与实现差异](../docs/methods.md) · [后续验证方案](NEXT.md)

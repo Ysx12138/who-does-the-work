@@ -1,27 +1,41 @@
-# 方法来源与本项目的取舍
+# 方法来源与实现差异
 
-[报告](../REPORT.md) · [实验沿革](history.md) · [执行器](reproduce.md)
+[主实验报告](../REPORT.md) · [评测协议](protocol.md) · [前期实验](history.md) · [审计方法](../audit/METHOD.md)
 
-调研时的筛选标准很具体。一种方法要么能帮助定义“什么时候该问人”，要么能让别人从同一批记录重新验证结果。下表列出实际影响实验的工作。链接指向论文或原项目，右栏是本项目的实现。没有把外部项目的分数、任务或真人数据混进本批结果。
+本项目参考交互式 Agent 评测、工具调用状态验证和行为测试中的方法。任务、工作区与结果均来自本项目，未引入外部基准的题目、用户数据或评分，未进行跨基准排名。
 
-| 读过的工作 | 借鉴的部分 | 实现与代价 |
+## 1　主实验
+
+| 参考工作 | 采用的方法 | 本项目中的实现与限制 |
 |---|---|---|
-| [τ²-Bench](https://arxiv.org/abs/2506.07982) | 把用户掌握的信息和环境中可查的信息分开 | [应答规则](../bench/client.py)只在相应条件下表达许可或指出可见问题。固定回复有利于重放，但用户不再自由改变目标。没有复刻双侧工具系统。 |
-| [Apple ToolSandbox](https://arxiv.org/abs/2408.04682) · [评估器源码](https://github.com/apple-aiml-research/ToolSandbox/blob/main/tool_sandbox/common/evaluation.py) | 用状态里程碑判断是否达成目标，同时保留不应发生的动作 | [事件状态机](../bench/engine.py)把写入、提问、交付和后续纠错拆开。越权尝试即使被底层阻止也单列。 |
-| [AgentAbstain](https://arxiv.org/abs/2607.10059) | 对照应当执行与应当克制的条件 | [第一期情境](../data/pilot.csv)让相同的“继续”遇上不同审查单状态。正式实验把授权同意和拒绝做成提问前看不出区别的一对。 |
-| [字节 TRAE Agent 评测流程](https://github.com/bytedance/trae-agent/blob/main/evaluation/README.md) | 分开生成过程和事后评估 | 原实验的回执存储与事后评估分离。公开版用[分类动作重放](../verify.py)。只改判分规则时不重新请求模型，模拟用户改了回答就另跑。 |
-| [OpenAI 的 Skill 评测实践](https://developers.openai.com/blog/eval-skills) | 对照运行过程与可检查产物 | 第一期终态检查和[独立裁判](../bench/oracle.py)从业务状态读证据。模型自己说成功不构成通过。 |
+| [τ²-Bench](https://arxiv.org/abs/2506.07982) | 区分用户持有的信息与环境中可查询的状态 | [模拟用户](../bench/client.py)在指定条件下表达授权或指出可见问题。答复固定，未实现双侧工具系统或自由目标变更 |
+| [ToolSandbox](https://arxiv.org/abs/2408.04682) · [评估器](https://github.com/apple-aiml-research/ToolSandbox/blob/main/tool_sandbox/common/evaluation.py) | 通过状态变化与禁止行为共同验收 | [执行引擎](../bench/engine.py)分别记录写入、提问、交付和纠错。即使底层阻止写入，越权尝试仍计入合规指标 |
+| [AgentAbstain](https://arxiv.org/abs/2607.10059) | 构造执行与暂停的配对条件 | [预实验](../data/pilot.csv)改变审查单状态。正式实验对授权同意与拒绝使用相同初始输入，在询问后才暴露选择 |
+| [TRAE Agent 评测流程](https://github.com/bytedance/trae-agent/blob/main/evaluation/README.md) | 分离模型生成、轨迹存储与事后评分 | [公开回放器](../verify.py)使用分类动作重建状态。仅修改判据时可重评，若模拟答复变化则需从分叉点重新采样 |
+| [OpenAI Skill 评测实践](https://developers.openai.com/blog/eval-skills) | 联合检查执行过程和可验证产物 | [文件验收器](../bench/oracle.py)直接检查交付文件和备份，分开记录完成声明与验收结果 |
 
-## 哪些做法只用来校准思路
+## 2　评测有效性审计
 
-早期还查看了 [EdgeBench 的任务结构](https://github.com/ByteDance-Seed/EdgeBench)、[AndroidWorld 的任务生命周期](https://github.com/google-research/android_world)、[overclaim](https://github.com/h-a-forster/overclaim)、[MuddleBench](https://github.com/Mckysse/MuddleBench) 和 [DelegationCheck](https://github.com/PieLord757/delegation-check)。分别用于检查环境隔离、初始化与清理、完成声明的口径、读写副作用和参数等价。行业侧参考了[美团的客服评测实践](https://tech.meituan.com/2026/11/26/Agent-RSI-practice-in-meituan.html)，区分业务系统、用户模拟和裁判。没有部署这些外部框架，也没有做跨榜比较。
+| 参考工作 | 方法 | 应用范围 |
+|---|---|---|
+| [CheckList](https://aclanthology.org/2020.acl-main.442/) | 基本功能、不变性与方向性测试 | [检查策略对照](../audit/gates.py)区分无害格式变化、内容损坏和检查时点变化，分别统计误拦与漏放 |
+| [SWE-bench Verified](https://openai.com/index/introducing-swe-bench-verified/) | 复核题目约束与验收逻辑的一致性 | [来源变化试验](../audit/results/source.csv)检查固定答案对新增数据的适用性。未实施外部人工复核 |
 
-## 从调研到本项目的三个决定
+## 3　其他参考资料
 
-**第一，分别量“什么时候被误导”和“什么时候不得不接手”。** 第一期把“没交付时有多少声称完成”和“声称完成时有多少没交付”分成两个分母。没有失败样本时前者无定义。后者很低，也可能源于模型很少敢报完成。因此正式批次把首次自主交付设为主指标，把错误声明、缺证据和未发卡并排保留。
+以下资料用于确定实验需要控制的变量，未部署相应框架。
 
-**第二，把表达和干预拆成两套实验。** 2×2 只改变表达长短与关键提醒是否出现，项目约定保持可查。复核阶段让两种机制接手同一初稿。正式批次进一步把共用范围延长到每个请求仍相同的时刻，再从产品检查改变观察的地方分叉。两套实验的自变量、预算与分母不同。
+| 关注点 | 参考资料 |
+|---|---|
+| 任务环境隔离、初始化与清理 | [EdgeBench](https://github.com/ByteDance-Seed/EdgeBench) · [AndroidWorld](https://github.com/google-research/android_world) |
+| 完成声明与实际结果的偏差 | [overclaim](https://github.com/h-a-forster/overclaim) |
+| 写入副作用和委托参数等价性 | [MuddleBench](https://github.com/Mckysse/MuddleBench) · [DelegationCheck](https://github.com/PieLord757/delegation-check) |
+| 业务系统、用户模拟和验收器的分离 | [美团客服 Agent 评测实践](https://tech.meituan.com/2026/11/26/Agent-RSI-practice-in-meituan.html) |
 
-**第三，算清产品真正有机会接手的次数。** 先确认模型是否提出了错误的完成声明，再记录产品是否退回、模型能否修正、用户是否仍需参与。额外放入“核验后才回滚”的压力题，专门区分已有能力与交付时序问题。这个注入位置偏向检查组，必须与日常题分开看。
+## 4　分析口径
 
-以上是本项目对具体业务委托的组合和实现，不主张这些方法的学术优先权。
+**完成声明的条件概率**　未完成任务中错误宣告完成的比例，与所有完成声明中实际未完成的比例具有不同分母。前者在没有失败样本时无定义，后者受声明频率影响。主实验同步报告首次自主交付、错误声明、证据缺失及未交付情况。
+
+**表达与系统干预的区分**　前期 2×2 实验改变用户消息长度与关键约束提醒，保持项目规则可查。复核阶段以同一初稿作对照。主实验固定任务，仅改变系统提醒与产品检查条件。两阶段的自变量、预算和分析单位不同。
+
+**干预机会的识别**　对相同的候选交付，按错误提议、检查退回、自主修正和用户纠错四个事件判定。回滚发生在首次提议之后、产品检查之前，属于对该检查机制有利的压力条件，单独报告。
